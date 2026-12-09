@@ -100,7 +100,7 @@
         <!-- Set the theme before any content is loaded, prevents flash -->
         <script>
             const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
-            const valid_themes = ['newspaper-day', 'newspaper-night', 'latte', 'frappe', 'macchiato', 'mocha'];
+            const valid_themes = ['newspaper-day', 'newspaper-night', 'editorial', 'latte', 'frappe', 'macchiato', 'mocha'];
             let theme;
             try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
             if (!theme || valid_themes.indexOf(theme) === -1) { theme = default_theme; }
@@ -158,6 +158,7 @@
                             <li role="none"><button role="menuitem" class="theme" id="default_theme">Auto</button></li>
                             <li role="none"><button role="menuitem" class="theme" id="newspaper-day">新闻纸·日间</button></li>
                             <li role="none"><button role="menuitem" class="theme" id="newspaper-night">油墨·夜报</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="editorial">Editorial (杂志专刊)</button></li>
                             <li role="none"><button role="menuitem" class="theme" id="latte">Latte</button></li>
                             <li role="none"><button role="menuitem" class="theme" id="frappe">Frappé</button></li>
                             <li role="none"><button role="menuitem" class="theme" id="macchiato">Macchiato</button></li>
@@ -335,6 +336,29 @@
         <script>
             (function () {
                 var PALETTES = {
+                    editorial: {
+                        theme: 'base',
+                        themeVariables: {
+                            primaryColor: '#f4ece4',
+                            primaryTextColor: '#24211e',
+                            primaryBorderColor: '#a44d3c',
+                            lineColor: '#7a6858',
+                            secondaryColor: '#efeae0',
+                            tertiaryColor: '#faf9f4',
+                            background: '#faf9f4',
+                            mainBkg: '#f4ece4',
+                            secondBkg: '#efeae0',
+                            tertiaryBkg: '#faf9f4',
+                            clusterBkg: '#f3efe6',
+                            clusterBorder: '#c9bfb0',
+                            titleColor: '#24211e',
+                            edgeLabelBackground: '#faf9f4',
+                            nodeBorder: '#a44d3c',
+                            noteBkgColor: '#f4ece4',
+                            noteTextColor: '#362f29',
+                            noteBorderColor: '#a44d3c',
+                        },
+                    },
                     'newspaper-day': {
                         theme: 'base',
                         themeVariables: {
@@ -481,7 +505,7 @@
                 var renderChain = Promise.resolve();
 
                 function flavor() {
-                    var m = document.documentElement.className.match(/(newspaper-day|newspaper-night|latte|frappe|macchiato|mocha)/);
+                    var m = document.documentElement.className.match(/(newspaper-day|newspaper-night|editorial|latte|frappe|macchiato|mocha)/);
                     return m ? m[0] : 'newspaper-day';
                 }
 
