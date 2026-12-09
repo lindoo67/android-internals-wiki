@@ -1520,12 +1520,16 @@ html.np-mode-paged #search-wrapper:not(.hidden) {
 html.np-mode-paged #content.content {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 10px 14px 12px !important;
+  padding: 12px clamp(16px, 4vw, 88px) 14px !important;
   overflow: hidden !important;
   display: flex;
   flex-direction: column;
   background: var(--np-desk);
   box-sizing: border-box;
+}
+
+html.np-mode-paged.np-paged-single #content.content {
+  padding: 0 !important;
 }
 
 html.np-mode-paged .np-sheet {
@@ -1541,16 +1545,25 @@ html.np-mode-paged .np-sheet {
   box-sizing: border-box;
 }
 
+html.np-mode-paged.np-paged-single .np-sheet {
+  border-left: none;
+  border-right: none;
+}
+
 html.np-mode-paged .np-viewport-frame {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 14px 24px 12px;
+  padding: 16px clamp(20px, 2.5vw, 48px) 12px;
   position: relative;
   display: flex;
   justify-content: center;
   align-items: flex-start;
   overflow: hidden;
   box-sizing: border-box;
+}
+
+html.np-mode-paged.np-paged-single .np-viewport-frame {
+  padding: 12px 16px 10px;
 }
 
 /* 28px Center Spine Crease Shadow in Dual-Page Mode */
@@ -1607,11 +1620,12 @@ html.np-mode-scroll #page-wrapper {
 }
 
 html.np-mode-scroll #content.content {
-  padding: 18px 16px 56px;
+  padding: 20px clamp(24px, 8vw, 180px) 56px;
 }
 
 html.np-mode-scroll .np-sheet {
-  max-width: 840px;
+  max-width: none;
+  width: 100%;
   margin: 0 auto;
   background: var(--np-paper);
   border: 1px solid var(--np-rule-mid);
@@ -1624,7 +1638,20 @@ html.np-mode-scroll .np-running-folio {
 }
 
 html.np-mode-scroll .np-viewport-frame {
-  padding: 22px 32px 32px;
+  padding: 24px clamp(20px, 4vw, 64px) 36px;
+}
+
+@media only screen and (max-width: 899px) {
+  html.np-mode-scroll #content.content {
+    padding: 0 !important;
+  }
+  html.np-mode-scroll .np-sheet {
+    border-left: none;
+    border-right: none;
+  }
+  html.np-mode-scroll .np-viewport-frame {
+    padding: 16px 16px 28px;
+  }
 }
 
 html.np-mode-scroll .np-bottom-bar {
