@@ -1,0 +1,1901 @@
+/* ============================================================================
+   newspaper.css — Editorial Broadsheet & Two-Page Spread Reader
+   Android Internals Wiki (报纸排版与双页翻页阅读)
+   - Display / Headings: Classic Songti Serif stack
+   - Body Copy: Self-hosted LXGW WenKai (15.5px / 1.72, justified)
+   - Palettes: newspaper-day (default), newspaper-night, plus Catppuccin fallback
+   - Zero rounded corners & drop shadows; printing rules & spine crease order
+   - Explicit px/em units throughout (immune to general.css 62.5% root rem)
+   ============================================================================ */
+
+@font-face {
+  font-family: "Newspaper WenKai";
+  src: url("../fonts/wenkai-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Newspaper WenKai";
+  src: url("../fonts/wenkai-medium.woff2") format("woff2");
+  font-weight: 500 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --np-font-display: "Source Han Serif SC", "Noto Serif SC", "Songti SC",
+                     "STSong", "SimSun", Georgia, "Times New Roman", serif;
+  --np-font-body:    "Newspaper WenKai", "LXGW WenKai", "Source Han Serif SC",
+                     "Noto Serif SC", "Songti SC", Georgia, serif;
+  --np-font-mono:    "JetBrains Mono", "SF Mono", "Source Code Pro",
+                     ui-monospace, Consolas, Menlo, "Newspaper WenKai", monospace;
+
+  /* Prevent book-parchment.css from requesting non-existent ./fonts/wenkai-*.woff2 */
+  --prch-serif: var(--np-font-body);
+  --prch-mono:  var(--np-font-mono);
+  --prch-radius: 0px;
+  --prch-shadow: none;
+
+  --menu-bar-height: 46px;
+
+  /* Dynamic pagination geometry tokens (updated by newspaper-reader.js) */
+  --np-stage-w: 1000px;
+  --np-page-w:  476px;
+  --np-page-h:  680px;
+  --np-gutter:  48px;
+
+  /* Fallback tokens when legacy Catppuccin Latte / Mocha is selected */
+  --np-desk:        color-mix(in srgb, var(--bg) 88%, var(--fg) 12%);
+  --np-paper:       var(--bg);
+  --np-paper-sub:   var(--quote-bg);
+  --np-code-bg:     var(--quote-bg);
+  --np-ink:         var(--fg);
+  --np-ink-muted:   color-mix(in srgb, var(--fg) 68%, var(--bg) 32%);
+  --np-ink-faint:   color-mix(in srgb, var(--fg) 48%, var(--bg) 52%);
+  --np-accent:      var(--links);
+  --np-stamp:       #8c2d19;
+  --np-rule-strong: var(--fg);
+  --np-rule-mid:    color-mix(in srgb, var(--fg) 45%, transparent);
+  --np-rule-soft:   color-mix(in srgb, var(--fg) 18%, transparent);
+  --np-col-rule:    color-mix(in srgb, var(--fg) 15%, transparent);
+  --np-crease:      linear-gradient(
+                      90deg,
+                      rgba(0, 0, 0, 0) 0%,
+                      rgba(0, 0, 0, 0.04) 46%,
+                      rgba(0, 0, 0, 0.08) 50%,
+                      rgba(255, 255, 255, 0.06) 54%,
+                      rgba(0, 0, 0, 0) 100%
+                    );
+}
+
+/* ============================================================================
+   1. Newspaper Themes: 新闻纸·日间 (newspaper-day) & 油墨·夜报 (newspaper-night)
+   ============================================================================ */
+
+.newspaper-day {
+  --np-desk:        #dedad0;
+  --np-paper:       #f4f1ea;
+  --np-paper-sub:   #eae5da;
+  --np-code-bg:     #ebe6db;
+  --np-ink:         #161614;
+  --np-ink-muted:   #57534b;
+  --np-ink-faint:   #7c776d;
+  --np-accent:      #1f4e79;
+  --np-stamp:       #8c2d19;
+  --np-rule-strong: #161614;
+  --np-rule-mid:    #7d776b;
+  --np-rule-soft:   #ccc6b8;
+  --np-col-rule:    #d4cec0;
+  --np-crease:      linear-gradient(
+                      90deg,
+                      rgba(22, 22, 20, 0) 0%,
+                      rgba(22, 22, 20, 0.035) 45%,
+                      rgba(22, 22, 20, 0.075) 50%,
+                      rgba(255, 255, 255, 0.28) 53%,
+                      rgba(22, 22, 20, 0) 100%
+                    );
+
+  /* mdBook native variable bindings */
+  --bg: #f4f1ea;
+  --fg: #161614;
+  --sidebar-bg: #eae5da;
+  --sidebar-fg: #22211e;
+  --sidebar-non-existant: #8a857b;
+  --sidebar-active: #1f4e79;
+  --sidebar-spacer: #ccc6b8;
+  --scrollbar: #b3ad9f;
+  --icons: #57534b;
+  --icons-hover: #161614;
+  --links: #1f4e79;
+  --inline-code-color: #742515;
+  --theme-popup-bg: #f4f1ea;
+  --theme-popup-border: #161614;
+  --theme-hover: #e3ddd0;
+  --quote-bg: #eae5da;
+  --quote-border: #8c2d19;
+  --table-border-color: #ccc6b8;
+  --table-header-bg: #eae5da;
+  --table-alternate-bg: transparent;
+  --searchbar-border-color: #7d776b;
+  --searchbar-bg: #faf8f3;
+  --searchbar-fg: #161614;
+  --searchbar-shadow-color: rgba(31, 78, 121, 0.16);
+  --searchresults-header-fg: #161614;
+  --searchresults-border-color: #7d776b;
+  --searchresults-li-bg: #eae5da;
+  --search-mark-bg: #ebd078;
+  --warning-border: #8c2d19;
+  --footnote-highlight: #1f4e79;
+  --overlay-bg: rgba(22, 22, 20, 0.56);
+  --color-scheme: light;
+  --copy-button-filter: brightness(0) saturate(100%) invert(30%) sepia(8%) saturate(420%) hue-rotate(5deg) brightness(95%) contrast(88%);
+  --copy-button-filter-hover: brightness(0) saturate(100%) invert(23%) sepia(56%) saturate(1120%) hue-rotate(183deg) brightness(92%) contrast(95%);
+}
+
+.newspaper-night {
+  --np-desk:        #121315;
+  --np-paper:       #1b1c1e;
+  --np-paper-sub:   #222427;
+  --np-code-bg:     #151618;
+  --np-ink:         #dedbd2;
+  --np-ink-muted:   #9e9a90;
+  --np-ink-faint:   #77746c;
+  --np-accent:      #7ca8d1;
+  --np-stamp:       #cc6a56;
+  --np-rule-strong: #c8c4b8;
+  --np-rule-mid:    #63615b;
+  --np-rule-soft:   #323438;
+  --np-col-rule:    #2d2f33;
+  --np-crease:      linear-gradient(
+                      90deg,
+                      rgba(0, 0, 0, 0) 0%,
+                      rgba(0, 0, 0, 0.24) 46%,
+                      rgba(0, 0, 0, 0.42) 50%,
+                      rgba(255, 255, 255, 0.035) 54%,
+                      rgba(0, 0, 0, 0) 100%
+                    );
+
+  /* mdBook native variable bindings */
+  --bg: #1b1c1e;
+  --fg: #dedbd2;
+  --sidebar-bg: #161719;
+  --sidebar-fg: #ccc9c0;
+  --sidebar-non-existant: #696760;
+  --sidebar-active: #7ca8d1;
+  --sidebar-spacer: #2e3034;
+  --scrollbar: #45474c;
+  --icons: #9e9a90;
+  --icons-hover: #dedbd2;
+  --links: #7ca8d1;
+  --inline-code-color: #e0a393;
+  --theme-popup-bg: #1b1c1e;
+  --theme-popup-border: #63615b;
+  --theme-hover: #282a2e;
+  --quote-bg: #222427;
+  --quote-border: #cc6a56;
+  --table-border-color: #323438;
+  --table-header-bg: #222427;
+  --table-alternate-bg: transparent;
+  --searchbar-border-color: #63615b;
+  --searchbar-bg: #151618;
+  --searchbar-fg: #dedbd2;
+  --searchbar-shadow-color: rgba(124, 168, 209, 0.2);
+  --searchresults-header-fg: #dedbd2;
+  --searchresults-border-color: #63615b;
+  --searchresults-li-bg: #25272b;
+  --search-mark-bg: #7a5116;
+  --warning-border: #cc6a56;
+  --footnote-highlight: #7ca8d1;
+  --overlay-bg: rgba(8, 9, 10, 0.74);
+  --color-scheme: dark;
+  --copy-button-filter: brightness(0) saturate(100%) invert(70%) sepia(7%) saturate(260%) hue-rotate(6deg) brightness(92%) contrast(86%);
+  --copy-button-filter-hover: brightness(0) saturate(100%) invert(70%) sepia(24%) saturate(680%) hue-rotate(176deg) brightness(96%) contrast(92%);
+}
+
+/* Editorial syntax highlighting for newspaper-day */
+.newspaper-day .hljs {
+  background: var(--np-code-bg);
+  color: #1f1e1b;
+}
+.newspaper-day .hljs-comment,
+.newspaper-day .hljs-quote {
+  color: #6e695f;
+  font-style: italic;
+}
+.newspaper-day .hljs-keyword,
+.newspaper-day .hljs-selector-tag,
+.newspaper-day .hljs-doctag {
+  color: #8c2d19;
+  font-weight: 600;
+}
+.newspaper-day .hljs-title,
+.newspaper-day .hljs-section,
+.newspaper-day .hljs-selector-id {
+  color: #1f4e79;
+  font-weight: 600;
+}
+.newspaper-day .hljs-type,
+.newspaper-day .hljs-built_in,
+.newspaper-day .hljs-builtin-name,
+.newspaper-day .hljs-title.class_ {
+  color: #6b4413;
+}
+.newspaper-day .hljs-string,
+.newspaper-day .hljs-regexp,
+.newspaper-day .hljs-addition {
+  color: #275d38;
+}
+.newspaper-day .hljs-number,
+.newspaper-day .hljs-literal,
+.newspaper-day .hljs-variable,
+.newspaper-day .hljs-template-variable,
+.newspaper-day .hljs-attr,
+.newspaper-day .hljs-attribute,
+.newspaper-day .hljs-meta {
+  color: #7c3718;
+}
+.newspaper-day .hljs-symbol,
+.newspaper-day .hljs-bullet,
+.newspaper-day .hljs-tag,
+.newspaper-day .hljs-name {
+  color: #1f4e79;
+}
+.newspaper-day .hljs-deletion {
+  color: #8c2d19;
+  background: rgba(140, 45, 25, 0.12);
+}
+
+/* Editorial syntax highlighting for newspaper-night */
+.newspaper-night .hljs {
+  background: var(--np-code-bg);
+  color: #d8d5cc;
+}
+.newspaper-night .hljs-comment,
+.newspaper-night .hljs-quote {
+  color: #858178;
+  font-style: italic;
+}
+.newspaper-night .hljs-keyword,
+.newspaper-night .hljs-selector-tag,
+.newspaper-night .hljs-doctag {
+  color: #d97d6a;
+}
+.newspaper-night .hljs-title,
+.newspaper-night .hljs-section,
+.newspaper-night .hljs-selector-id {
+  color: #8ab6de;
+}
+.newspaper-night .hljs-type,
+.newspaper-night .hljs-built_in,
+.newspaper-night .hljs-builtin-name,
+.newspaper-night .hljs-title.class_ {
+  color: #d9b578;
+}
+.newspaper-night .hljs-string,
+.newspaper-night .hljs-regexp,
+.newspaper-night .hljs-addition {
+  color: #96c28e;
+}
+.newspaper-night .hljs-number,
+.newspaper-night .hljs-literal,
+.newspaper-night .hljs-variable,
+.newspaper-night .hljs-template-variable,
+.newspaper-night .hljs-attr,
+.newspaper-night .hljs-attribute,
+.newspaper-night .hljs-meta {
+  color: #dfb895;
+}
+.newspaper-night .hljs-symbol,
+.newspaper-night .hljs-bullet,
+.newspaper-night .hljs-tag,
+.newspaper-night .hljs-name {
+  color: #7ca8d1;
+}
+.newspaper-night .hljs-deletion {
+  color: #e07a68;
+  background: rgba(204, 106, 86, 0.16);
+}
+
+/* ============================================================================
+   2. Base Broadsheet Typography & Chrome De-rounding
+   ============================================================================ */
+
+body {
+  font-family: var(--np-font-body);
+  font-size: 15.5px;
+  line-height: 1.72;
+  color: var(--np-ink);
+  background-color: var(--np-desk);
+  letter-spacing: 0.005em;
+}
+
+/* Remove rounded corners & floating shadows across editorial surfaces */
+#menu-bar,
+.theme-popup,
+#searchbar,
+ul#searchresults li,
+.chapter li a,
+pre,
+:not(pre) > .hljs,
+.content table,
+.content figure img,
+.content img,
+kbd,
+#mdbook-help-popup,
+#prch-totop {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Top Menu Bar (#menu-bar) */
+#menu-bar,
+#menu-bar-hover-placeholder {
+  background: var(--np-paper);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-block-end: 1px solid var(--np-rule-strong);
+}
+
+#menu-bar {
+  height: var(--menu-bar-height);
+  min-height: var(--menu-bar-height);
+  align-items: center;
+  flex-wrap: nowrap;
+  padding: 0 8px;
+  box-sizing: border-box;
+  font-family: var(--np-font-display);
+}
+
+#menu-bar .left-buttons,
+#menu-bar .right-buttons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+}
+
+#menu-bar i,
+#menu-bar .icon-button {
+  line-height: 44px;
+  padding: 0 8px;
+  font-size: 15px;
+  color: var(--np-ink-muted);
+}
+
+#menu-bar i:hover,
+#menu-bar .icon-button:hover {
+  color: var(--np-accent);
+}
+
+.menu-title {
+  font-family: var(--np-font-display) !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 44px !important;
+  letter-spacing: 0.06em;
+  color: var(--np-ink);
+}
+
+/* Top-bar Segmented Mode Toggle: 报纸双页 ↔ 长文滚动 */
+.np-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--np-rule-mid);
+  background: var(--np-paper-sub);
+  margin-right: 8px;
+  height: 26px;
+  box-sizing: border-box;
+  font-family: var(--np-font-display);
+}
+
+.np-mode-switch button {
+  appearance: none;
+  border: 0;
+  border-right: 1px solid var(--np-rule-mid);
+  background: transparent;
+  color: var(--np-ink-muted);
+  font-family: var(--np-font-display);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 24px;
+  height: 24px;
+  padding: 0 9px;
+  cursor: pointer;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.np-mode-switch button:last-child {
+  border-right: 0;
+}
+
+.np-mode-switch button:hover:not(:disabled) {
+  color: var(--np-ink);
+  background: color-mix(in srgb, var(--np-ink) 6%, transparent);
+}
+
+.np-mode-switch button[aria-pressed="true"] {
+  background: var(--np-ink);
+  color: var(--np-paper);
+}
+
+.np-mode-switch button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media only screen and (max-width: 640px) {
+  .menu-title {
+    font-size: 13px !important;
+  }
+  .np-mode-switch button {
+    padding: 0 6px;
+    font-size: 11px;
+  }
+}
+
+/* Sidebar Newspaper Index Styling */
+.sidebar {
+  font-family: var(--np-font-body);
+  font-size: 13.5px;
+  background-color: var(--sidebar-bg);
+  border-inline-end: 1px solid var(--np-rule-mid);
+}
+
+.chapter li.part-title {
+  font-family: var(--np-font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--np-stamp);
+  border-bottom: 1px solid var(--np-rule-soft);
+  padding-bottom: 4px;
+  margin-block: 16px 6px;
+}
+
+.chapter li a.active {
+  color: var(--np-accent);
+  font-weight: 700;
+  background: color-mix(in srgb, var(--np-accent) 10%, transparent);
+  border-left: 2px solid var(--np-accent);
+  padding-left: 6px;
+}
+
+/* Theme Picker Popup */
+.theme-popup {
+  font-family: var(--np-font-display);
+  font-size: 13px;
+  border: 1px solid var(--np-rule-strong);
+  background: var(--np-paper);
+}
+
+.theme-popup .theme {
+  padding: 4px 20px 4px 24px;
+  line-height: 24px;
+}
+
+/* Help Popup */
+#mdbook-help-popup {
+  font-family: var(--np-font-body);
+  font-size: 14px;
+  max-width: 540px;
+  padding: 18px 24px;
+  border: 2px solid var(--np-rule-strong);
+  background: var(--np-paper);
+  align-items: stretch;
+}
+
+.mdbook-help-title {
+  font-family: var(--np-font-display);
+  font-size: 18px;
+  font-weight: 700;
+  border-bottom: 3px double var(--np-rule-strong);
+  padding-bottom: 8px;
+  margin: 0 0 12px 0;
+}
+
+#mdbook-help-popup p {
+  margin: 6px 0;
+  line-height: 1.6;
+}
+
+/* ============================================================================
+   3. Content Typography: Songti Headings + WenKai Body (15.5px / 1.72)
+   ============================================================================ */
+
+/* Reset book-parchment measure limits inside newspaper sheet */
+.content main,
+.content > h1:first-child,
+.content > p,
+.content > ul,
+.content > ol,
+.content > blockquote,
+.content > dl,
+.content > h2,
+.content > h3,
+.content > h4,
+.content > h5,
+.content > h6 {
+  max-width: none;
+}
+
+.np-sheet main {
+  font-family: var(--np-font-body);
+  font-size: 15.5px;
+  line-height: 1.72;
+  color: var(--np-ink);
+  margin: 0;
+  max-width: none;
+}
+
+.np-sheet main p {
+  font-size: 15.5px;
+  line-height: 1.72;
+  text-align: justify;
+  text-justify: inter-ideograph;
+  margin: 0 0 0.92em 0;
+  orphans: 2;
+  widows: 2;
+}
+
+.np-sheet main ul,
+.np-sheet main ol {
+  font-size: 15.5px;
+  line-height: 1.7;
+  margin: 0 0 0.95em 0;
+  padding-inline-start: 1.45em;
+}
+
+.np-sheet main li {
+  margin-block-end: 0.32em;
+  text-align: justify;
+  text-justify: inter-ideograph;
+}
+
+.np-sheet main li::marker {
+  color: var(--np-stamp);
+}
+
+/* Headings H1-H4 in Classic Songti */
+.np-sheet main h1,
+.np-sheet main h2,
+.np-sheet main h3,
+.np-sheet main h4 {
+  font-family: var(--np-font-display);
+  color: var(--np-ink);
+  text-align: left;
+  break-after: avoid;
+  page-break-after: avoid;
+  break-inside: avoid;
+}
+
+.np-sheet main h1 {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  margin: 0 0 10px 0;
+}
+
+.np-sheet main h2 {
+  font-size: 19.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  margin: 1.35em 0 0.55em 0;
+  padding: 5px 0 5px 0;
+  border-top: 2px solid var(--np-rule-strong);
+  border-bottom: 1px solid var(--np-rule-soft);
+}
+
+.np-sheet main h3 {
+  font-size: 16.8px;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 1.15em 0 0.45em 0;
+  padding-left: 8px;
+  border-left: 3px solid var(--np-stamp);
+}
+
+.np-sheet main h4,
+.np-sheet main h5,
+.np-sheet main h6 {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.45;
+  margin: 0.95em 0 0.35em 0;
+}
+
+.np-sheet main h1:target::before,
+.np-sheet main h2:target::before,
+.np-sheet main h3:target::before,
+.np-sheet main h4:target::before {
+  content: none;
+}
+
+/* Chapter Masthead (章首报头: Double Rule + Kicker + H1 + 刊期元信息条) */
+.np-masthead {
+  margin: 0 0 16px 0;
+  padding-top: 8px;
+  border-top: 4px double var(--np-rule-strong);
+  break-inside: avoid;
+}
+
+.np-masthead-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--np-font-display);
+  font-size: 11.5px;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  color: var(--np-ink-muted);
+  margin-bottom: 6px;
+}
+
+.np-masthead-badge {
+  display: inline-block;
+  color: var(--np-stamp);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.np-masthead h1 {
+  margin: 2px 0 10px 0 !important;
+  font-size: 26px !important;
+  line-height: 1.28 !important;
+}
+
+.np-masthead-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 5px 0;
+  border-top: 1px solid var(--np-rule-soft);
+  border-bottom: 2px solid var(--np-rule-strong);
+  font-family: var(--np-font-display);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--np-ink-muted);
+}
+
+.np-masthead-meta span + span::before {
+  content: "·";
+  margin-right: 14px;
+  color: var(--np-rule-mid);
+}
+
+/* Lead Paragraph Gentle Drop Cap (纯文本首段柔和首字下沉) */
+.np-sheet main p.np-lead-dropcap::first-letter {
+  float: left;
+  font-family: var(--np-font-display);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 0.92;
+  padding: 3px 8px 0 0;
+  margin-top: 2px;
+  color: var(--np-ink);
+}
+
+/* Blockquotes & Editorial Callouts */
+.np-sheet main blockquote {
+  margin: 0.95em 0;
+  padding: 8px 12px 8px 14px;
+  background: var(--np-paper-sub);
+  border: 0;
+  border-top: 1px solid var(--np-rule-soft);
+  border-bottom: 1px solid var(--np-rule-soft);
+  border-left: 3px solid var(--np-stamp);
+  font-style: normal;
+  color: var(--np-ink);
+}
+
+.np-sheet main blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.np-sheet main hr {
+  border: 0;
+  border-top: 3px double var(--np-rule-mid);
+  margin: 1.4em 0;
+}
+
+/* Links */
+.np-sheet main a:link,
+.np-sheet main a:visited {
+  color: var(--np-accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--np-accent) 42%, transparent);
+  text-underline-offset: 3px;
+}
+
+.np-sheet main a:hover {
+  text-decoration-color: var(--np-accent);
+}
+
+.np-sheet main .header:link,
+.np-sheet main .header:visited {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Inline Code */
+.np-sheet main :not(pre) > code,
+.np-sheet main :not(pre) > .hljs {
+  font-family: var(--np-font-mono) !important;
+  font-size: 13.5px;
+  padding: 1px 5px;
+  background: var(--np-paper-sub);
+  color: var(--inline-code-color);
+  border: 1px solid var(--np-rule-soft);
+  overflow-wrap: anywhere;
+}
+
+/* ============================================================================
+   4. Code Blocks, Three-Line Tables, Images & Mermaid (Plan A)
+   ============================================================================ */
+
+.np-sheet main pre {
+  position: relative;
+  margin: 0.9em 0;
+  border: 1px solid var(--np-rule-mid);
+  border-top: 2px solid var(--np-rule-strong);
+  background: var(--np-code-bg);
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: hidden;
+  break-inside: avoid;
+}
+
+.np-sheet main pre > code {
+  display: block;
+  padding: 12px 14px;
+  font-family: var(--np-font-mono) !important;
+  font-size: 12.8px;
+  line-height: 1.56;
+  background: transparent;
+  text-align: left;
+  overflow-x: auto;
+}
+
+/* Capped long code block (> 0.72H -> max-height 0.78H + internal scroll) */
+.np-sheet main pre.np-code-capped {
+  max-height: calc(0.78 * var(--np-page-h));
+  overflow-y: auto;
+  overflow-x: auto;
+  break-inside: avoid;
+  scrollbar-width: thin;
+}
+
+.np-sheet main pre[tabindex="0"]:focus-visible,
+.np-sheet main .table-wrapper[tabindex="0"]:focus-visible,
+.np-modal-body:focus-visible {
+  outline: 1px dashed var(--np-accent);
+  outline-offset: 2px;
+}
+
+/* Sticky top-right toolbar inside <pre> so buttons stay visible while scrolling */
+.np-sheet main pre > .buttons {
+  position: sticky;
+  top: 0;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 4px;
+  height: 0;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.np-sheet main pre > .buttons button {
+  pointer-events: auto;
+  margin: 5px 5px 0 0;
+  font-family: var(--np-font-display);
+  font-size: 11.5px;
+  line-height: 20px;
+  height: 24px;
+  padding: 1px 8px;
+  border: 1px solid var(--np-rule-mid);
+  background: var(--np-paper);
+  color: var(--np-ink);
+  cursor: pointer;
+}
+
+.np-sheet main pre > .buttons button.clip-button {
+  padding: 1px 5px;
+  height: 24px;
+}
+
+.np-sheet main pre > .buttons button.clip-button::before {
+  display: inline-block;
+  transform: scale(0.82);
+  transform-origin: center;
+}
+
+.np-sheet main pre.np-code-capped > .buttons {
+  visibility: visible;
+  opacity: 1;
+}
+
+.np-sheet main pre > .buttons button.np-code-expand-btn {
+  background: var(--np-paper);
+  color: var(--np-accent);
+  border-color: var(--np-accent);
+  font-weight: 700;
+}
+
+.np-sheet main pre > .buttons button.np-code-expand-btn:hover {
+  background: var(--np-accent);
+  color: var(--np-paper);
+}
+
+/* Newspaper Three-Line Tables (报纸三线表) */
+.np-table-box {
+  position: relative;
+  margin: 1em 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  break-inside: avoid;
+}
+
+.np-table-box.np-table-tall {
+  break-inside: auto;
+}
+
+.np-table-toolbar {
+  display: none;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 0 4px 0;
+  font-family: var(--np-font-display);
+  font-size: 11.5px;
+  color: var(--np-ink-muted);
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.np-table-box.np-table-wide .np-table-toolbar {
+  display: flex;
+}
+
+.np-table-expand-btn {
+  appearance: none;
+  border: 1px solid var(--np-accent);
+  background: var(--np-paper);
+  color: var(--np-accent);
+  font-family: var(--np-font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  padding: 1px 8px;
+  cursor: pointer;
+}
+
+.np-table-expand-btn:hover {
+  background: var(--np-accent);
+  color: var(--np-paper);
+}
+
+/* Right-edge fade hint when table overflows horizontally */
+.np-table-box.np-table-wide:not(.is-at-end)::after {
+  content: "";
+  position: absolute;
+  top: 24px;
+  right: 0;
+  bottom: 2px;
+  width: 34px;
+  background: linear-gradient(90deg, transparent, var(--np-paper) 92%);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.np-sheet main .table-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+}
+
+/* Non-wide tall tables release scroll container so rows fragment across columns */
+.np-table-box.np-table-tall:not(.np-table-wide) .table-wrapper {
+  overflow: visible;
+}
+
+.np-sheet main table,
+.np-modal-body table {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  border-collapse: collapse;
+  border: 0;
+  border-top: 2px solid var(--np-rule-strong);
+  border-bottom: 2px solid var(--np-rule-strong);
+  font-size: 13.5px;
+  line-height: 1.55;
+  background: transparent;
+}
+
+.np-sheet main thead,
+.np-modal-body thead {
+  background: transparent;
+}
+
+.np-sheet main thead tr,
+.np-modal-body thead tr {
+  border: 0;
+  border-bottom: 1.25px solid var(--np-rule-strong);
+}
+
+.np-sheet main th,
+.np-modal-body th {
+  font-family: var(--np-font-display);
+  font-weight: 700;
+  color: var(--np-ink);
+  background: transparent;
+  padding: 7px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--np-rule-strong);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.np-sheet main td,
+.np-modal-body td {
+  padding: 6px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--np-rule-soft);
+  text-align: left;
+  vertical-align: top;
+  min-width: 68px;
+}
+
+.np-sheet main tbody tr:nth-child(2n),
+.np-modal-body tbody tr:nth-child(2n) {
+  background: transparent;
+}
+
+.np-sheet main tbody tr:last-child td,
+.np-modal-body tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.np-sheet main tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+/* Images & Mermaid Diagrams (max-height: 0.72H, break-inside: avoid, Lightbox) */
+.np-sheet main img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(0.72 * var(--np-page-h));
+  width: auto;
+  height: auto;
+  margin: 0.7em auto;
+  border: 1px solid var(--np-rule-soft);
+  background: var(--np-paper);
+  object-fit: contain;
+  break-inside: avoid;
+  cursor: zoom-in;
+}
+
+.np-sheet main p:has(> img),
+.np-sheet main figure {
+  break-inside: avoid;
+  text-align: center;
+}
+
+.mermaid-box {
+  position: relative;
+  margin: 0.9em 0;
+  padding: 10px 8px;
+  border-top: 1px solid var(--np-rule-soft);
+  border-bottom: 1px solid var(--np-rule-soft);
+  background: color-mix(in srgb, var(--np-paper-sub) 55%, var(--np-paper) 45%);
+  max-width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  break-inside: avoid;
+  cursor: zoom-in;
+  overflow: hidden;
+}
+
+.mermaid-box svg {
+  display: inline-block;
+  max-width: 100% !important;
+  max-height: calc(0.72 * var(--np-page-h) - 24px);
+  height: auto !important;
+}
+
+.mermaid-box::after {
+  content: "点击放大审阅";
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  font-family: var(--np-font-display);
+  font-size: 10.5px;
+  color: var(--np-ink-faint);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+
+.mermaid-box:hover::after {
+  opacity: 1;
+}
+
+/* ============================================================================
+   5. Newspaper Sheet, Running Folio, Mini-TOC, Bottom Bar & End Card
+   ============================================================================ */
+
+/* Running Folio (全局运行报眉) */
+.np-running-folio {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(180px, 1.5fr) minmax(120px, 1fr);
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 24px;
+  border-bottom: 3px double var(--np-rule-strong);
+  background: var(--np-paper);
+  font-family: var(--np-font-display);
+  font-size: 12px;
+  color: var(--np-ink-muted);
+  box-sizing: border-box;
+  user-select: none;
+  z-index: 30;
+}
+
+.np-folio-left {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.np-folio-center {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.np-folio-toc-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--np-ink);
+  font-family: var(--np-font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 2px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.np-folio-toc-btn:hover,
+.np-folio-toc-btn[aria-expanded="true"] {
+  border-color: var(--np-rule-mid);
+  background: var(--np-paper-sub);
+  color: var(--np-accent);
+}
+
+.np-folio-toc-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.np-folio-right {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--np-ink);
+}
+
+/* Mini-TOC Dropdown (本版目录索引 Mini-TOC, 带实时页码) */
+.np-mini-toc {
+  position: absolute;
+  top: 36px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(480px, calc(100% - 32px));
+  max-height: min(440px, 68vh);
+  overflow-y: auto;
+  background: var(--np-paper);
+  border: 2px solid var(--np-rule-strong);
+  z-index: 60;
+  padding: 10px 14px 12px;
+  box-sizing: border-box;
+}
+
+.np-mini-toc[hidden] {
+  display: none !important;
+}
+
+.np-mini-toc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--np-font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--np-stamp);
+  letter-spacing: 0.06em;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--np-rule-mid);
+}
+
+.np-mini-toc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.np-mini-toc-item {
+  border-bottom: 1px dotted var(--np-rule-soft);
+}
+
+.np-mini-toc-item:last-child {
+  border-bottom: 0;
+}
+
+.np-mini-toc-item button {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--np-ink);
+  font-family: var(--np-font-body);
+  font-size: 13.5px;
+  line-height: 1.5;
+  padding: 5px 4px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.np-mini-toc-item.is-h3 button {
+  padding-left: 18px;
+  font-size: 12.8px;
+  color: var(--np-ink-muted);
+}
+
+.np-mini-toc-item button:hover,
+.np-mini-toc-item.is-active button {
+  color: var(--np-accent);
+  background: color-mix(in srgb, var(--np-accent) 8%, transparent);
+}
+
+.np-mini-toc-page {
+  flex: 0 0 auto;
+  font-family: var(--np-font-display);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--np-ink-muted);
+}
+
+/* Search Highlight Multi-Hit Bar (?highlight=... 多命中上/下一处跳转条) */
+.np-highlight-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 24px;
+  background: var(--np-paper-sub);
+  border-bottom: 1px solid var(--np-rule-mid);
+  font-family: var(--np-font-display);
+  font-size: 12px;
+  color: var(--np-ink);
+  box-sizing: border-box;
+}
+
+.np-highlight-bar[hidden] {
+  display: none !important;
+}
+
+.np-highlight-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.np-highlight-actions button {
+  appearance: none;
+  border: 1px solid var(--np-rule-mid);
+  background: var(--np-paper);
+  color: var(--np-ink);
+  font-family: var(--np-font-display);
+  font-size: 11.5px;
+  padding: 1px 8px;
+  cursor: pointer;
+}
+
+.np-highlight-actions button:hover {
+  border-color: var(--np-accent);
+  color: var(--np-accent);
+}
+
+mark.np-mark-active {
+  outline: 2px solid var(--np-stamp);
+  outline-offset: 1px;
+}
+
+/* Bottom Control Bar (底栏控制条: 上一版 / 可拖拽微进度条 / 页码 / 下一版 / 回第 1 页) */
+.np-bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 24px;
+  border-top: 1px solid var(--np-rule-strong);
+  background: var(--np-paper);
+  font-family: var(--np-font-display);
+  font-size: 12px;
+  color: var(--np-ink);
+  box-sizing: border-box;
+  user-select: none;
+}
+
+.np-ctrl-btn {
+  appearance: none;
+  border: 1px solid var(--np-rule-mid);
+  background: var(--np-paper-sub);
+  color: var(--np-ink);
+  font-family: var(--np-font-display);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 22px;
+  height: 24px;
+  padding: 0 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.np-ctrl-btn:hover:not(:disabled) {
+  border-color: var(--np-accent);
+  color: var(--np-accent);
+  background: var(--np-paper);
+}
+
+.np-ctrl-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.np-progress-center {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.np-scrubber {
+  flex: 1 1 auto;
+  appearance: none;
+  -webkit-appearance: none;
+  height: 4px;
+  background: var(--np-rule-soft);
+  outline: none;
+  cursor: pointer;
+}
+
+.np-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 14px;
+  background: var(--np-accent);
+  border: 1px solid var(--np-paper);
+  cursor: ew-resize;
+}
+
+.np-scrubber::-moz-range-thumb {
+  width: 12px;
+  height: 14px;
+  border-radius: 0;
+  background: var(--np-accent);
+  border: 1px solid var(--np-paper);
+  cursor: ew-resize;
+}
+
+.np-bottom-page-label {
+  flex: 0 0 auto;
+  min-width: 86px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--np-ink-muted);
+}
+
+.np-bottom-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Sentinel, End-of-Chapter Colophon & Odd Right-Page Preview Card */
+.np-sentinel {
+  display: block;
+  width: 100%;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  pointer-events: none;
+  break-before: avoid;
+}
+
+.np-inline-fin {
+  margin-top: 10px;
+  font-family: var(--np-font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--np-stamp);
+  text-align: right;
+  break-before: avoid;
+}
+
+.np-end-card {
+  display: none;
+  box-sizing: border-box;
+  border: 1px solid var(--np-rule-mid);
+  border-top: 4px double var(--np-rule-strong);
+  border-bottom: 3px double var(--np-rule-strong);
+  background: var(--np-paper-sub);
+  padding: 24px 22px;
+}
+
+.np-end-card.is-active-odd {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  break-before: column;
+  break-inside: avoid;
+  height: var(--np-page-h);
+  max-height: var(--np-page-h);
+}
+
+html.np-mode-scroll .np-end-card.is-active-scroll {
+  display: block;
+  margin-top: 28px;
+}
+
+.np-end-fin {
+  font-family: var(--np-font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--np-stamp);
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--np-rule-soft);
+}
+
+.np-end-next-kicker {
+  font-family: var(--np-font-display);
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  color: var(--np-ink-muted);
+  margin-bottom: 6px;
+}
+
+.np-end-next-title {
+  font-family: var(--np-font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.38;
+  color: var(--np-ink);
+  margin: 0 0 14px 0;
+}
+
+.np-end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.np-end-link {
+  display: inline-block;
+  padding: 6px 14px;
+  border: 1px solid var(--np-accent);
+  background: var(--np-paper);
+  color: var(--np-accent) !important;
+  font-family: var(--np-font-display);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none !important;
+}
+
+.np-end-link:hover {
+  background: var(--np-accent);
+  color: var(--np-paper) !important;
+}
+
+.np-tail-spacer {
+  display: none;
+}
+
+.np-tail-spacer.is-active {
+  display: block;
+  break-before: column;
+  height: var(--np-page-h);
+  width: 1px;
+  pointer-events: none;
+}
+
+/* ============================================================================
+   6. Paged Mode Layout (Dual-Page & Single-Page) vs Long-Form Scroll Mode
+   ============================================================================ */
+
+html.np-mode-paged,
+html.np-mode-paged body {
+  height: 100dvh;
+  overflow: hidden !important;
+  scroll-behavior: auto;
+}
+
+html.np-mode-paged #body-container {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+html.np-mode-paged #page-wrapper {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--np-desk);
+  overflow: hidden;
+}
+
+html.np-mode-paged #menu-bar-hover-placeholder {
+  display: none !important;
+}
+
+html.np-mode-paged .page {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+html.np-mode-paged #menu-bar {
+  position: relative !important;
+  top: 0 !important;
+  margin: 0 !important;
+  flex: 0 0 var(--menu-bar-height);
+}
+
+/* Search Drawer Overlay in Paged Mode so searching never crushes column height */
+html.np-mode-paged #search-wrapper:not(.hidden) {
+  position: absolute;
+  top: var(--menu-bar-height);
+  left: 0;
+  right: 0;
+  max-height: calc(100dvh - var(--menu-bar-height) - 20px);
+  overflow-y: auto;
+  background: var(--np-paper);
+  border-bottom: 3px double var(--np-rule-strong);
+  padding: 10px 24px 18px;
+  z-index: 95;
+  box-sizing: border-box;
+}
+
+html.np-mode-paged #content.content {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 10px 14px 12px !important;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+  background: var(--np-desk);
+  box-sizing: border-box;
+}
+
+html.np-mode-paged .np-sheet {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  background: var(--np-paper);
+  border: 1px solid var(--np-rule-mid);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  box-sizing: border-box;
+}
+
+html.np-mode-paged .np-viewport-frame {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 14px 24px 12px;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* 28px Center Spine Crease Shadow in Dual-Page Mode */
+html.np-mode-paged.np-paged-dual .np-viewport-frame::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 28px;
+  transform: translateX(-50%);
+  background: var(--np-crease);
+  pointer-events: none;
+  z-index: 4;
+}
+
+html.np-mode-paged .np-viewport {
+  width: var(--np-stage-w);
+  height: var(--np-page-h);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  box-sizing: border-box;
+  outline: none;
+}
+
+html.np-mode-paged .np-viewport::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+html.np-mode-paged .np-viewport > main {
+  width: var(--np-stage-w);
+  height: var(--np-page-h);
+  column-width: var(--np-page-w);
+  column-gap: var(--np-gutter);
+  column-fill: auto;
+  column-rule: 1px solid var(--np-col-rule);
+  box-sizing: border-box;
+}
+
+/* Hide mdBook's huge side chapter arrows & back-to-top in Paged Mode */
+html.np-mode-paged .nav-wide-wrapper,
+html.np-mode-paged .nav-wrapper,
+html.np-mode-paged #prch-totop {
+  display: none !important;
+}
+
+/* Long-Form Scroll Mode (报纸长文滚动模式) */
+html.np-mode-scroll #page-wrapper {
+  background-color: var(--np-desk);
+}
+
+html.np-mode-scroll #content.content {
+  padding: 18px 16px 56px;
+}
+
+html.np-mode-scroll .np-sheet {
+  max-width: 840px;
+  margin: 0 auto;
+  background: var(--np-paper);
+  border: 1px solid var(--np-rule-mid);
+}
+
+html.np-mode-scroll .np-running-folio {
+  position: sticky;
+  top: var(--menu-bar-height);
+  padding: 0 28px;
+}
+
+html.np-mode-scroll .np-viewport-frame {
+  padding: 22px 32px 32px;
+}
+
+html.np-mode-scroll .np-bottom-bar {
+  display: none !important;
+}
+
+html.np-mode-scroll .np-sheet main img {
+  max-height: 75vh;
+}
+
+html.np-mode-scroll .mermaid-box svg {
+  max-height: 75vh;
+}
+
+html.np-mode-scroll .np-sheet main pre.np-code-capped {
+  max-height: 72vh;
+}
+
+@media only screen and (max-width: 679px) {
+  html.np-mode-scroll #content.content {
+    padding: 8px 6px 40px;
+  }
+  html.np-mode-scroll .np-running-folio {
+    grid-template-columns: 1fr auto;
+    padding: 0 14px;
+  }
+  html.np-mode-scroll .np-folio-left {
+    display: none;
+  }
+  html.np-mode-scroll .np-viewport-frame {
+    padding: 16px 16px 26px;
+  }
+  .np-sheet main h1,
+  .np-masthead h1 {
+    font-size: 22px !important;
+  }
+}
+
+/* ============================================================================
+   7. Fullscreen Editorial Modal (Code Viewer / Wide Table / Image Lightbox)
+   ============================================================================ */
+
+.np-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: var(--overlay-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.np-modal-backdrop[hidden] {
+  display: none !important;
+}
+
+.np-modal-dialog {
+  width: min(1240px, 94vw);
+  max-height: 90vh;
+  background: var(--np-paper);
+  border: 2px solid var(--np-rule-strong);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.np-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 18px;
+  border-bottom: 3px double var(--np-rule-strong);
+  background: var(--np-paper-sub);
+  font-family: var(--np-font-display);
+}
+
+.np-modal-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--np-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.np-modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.np-modal-btn {
+  appearance: none;
+  border: 1px solid var(--np-rule-strong);
+  background: var(--np-paper);
+  color: var(--np-ink);
+  font-family: var(--np-font-display);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+
+.np-modal-btn:hover {
+  background: var(--np-ink);
+  color: var(--np-paper);
+}
+
+.np-modal-body {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 18px 22px;
+  background: var(--np-paper);
+}
+
+.np-modal-body pre {
+  margin: 0;
+  max-height: none !important;
+  overflow: visible !important;
+  border: 1px solid var(--np-rule-mid);
+  background: var(--np-code-bg);
+}
+
+.np-modal-body pre > code {
+  display: block;
+  padding: 14px 16px;
+  font-family: var(--np-font-mono) !important;
+  font-size: 13.2px;
+  line-height: 1.62;
+  overflow-x: auto;
+}
+
+.np-modal-body .np-lightbox-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 240px;
+}
+
+.np-modal-body .np-lightbox-stage img {
+  max-width: 100%;
+  max-height: calc(84vh - 80px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border: 1px solid var(--np-rule-soft);
+}
+
+.np-modal-body .np-lightbox-stage svg {
+  max-width: 100% !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: min(720px, 82vw);
+}
+
+.np-lightbox-caption {
+  font-family: var(--np-font-display);
+  font-size: 13px;
+  color: var(--np-ink-muted);
+  text-align: center;
+}
+
+/* ============================================================================
+   8. Complete Print Bypass (print.html & @media print)
+   ============================================================================ */
+
+html.np-print-bypass,
+html.np-print-bypass body,
+html[data-is-print="true"],
+html[data-is-print="true"] body {
+  height: auto !important;
+  overflow: visible !important;
+  background: var(--np-paper) !important;
+}
+
+html.np-print-bypass .np-running-folio,
+html.np-print-bypass .np-bottom-bar,
+html.np-print-bypass .np-mode-switch,
+html.np-print-bypass .np-highlight-bar,
+html.np-print-bypass .np-end-card,
+html.np-print-bypass .np-tail-spacer,
+html.np-print-bypass .np-modal-backdrop,
+html.np-print-bypass .np-code-expand-btn,
+html.np-print-bypass .np-table-toolbar,
+html[data-is-print="true"] .np-running-folio,
+html[data-is-print="true"] .np-bottom-bar,
+html[data-is-print="true"] .np-mode-switch {
+  display: none !important;
+}
+
+@media print {
+  html,
+  body,
+  #body-container,
+  #page-wrapper,
+  .page,
+  #content.content,
+  .np-sheet,
+  .np-viewport-frame,
+  .np-viewport {
+    height: auto !important;
+    max-height: none !important;
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: visible !important;
+    display: block !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .np-viewport > main,
+  .np-sheet main,
+  main {
+    width: auto !important;
+    height: auto !important;
+    column-width: auto !important;
+    column-count: auto !important;
+    column-gap: 0 !important;
+    column-rule: none !important;
+    overflow: visible !important;
+  }
+
+  .np-viewport-frame::after,
+  .np-running-folio,
+  .np-bottom-bar,
+  .np-mode-switch,
+  .np-highlight-bar,
+  .np-mini-toc,
+  .np-end-card,
+  .np-tail-spacer,
+  .np-sentinel,
+  .np-modal-backdrop,
+  .np-code-expand-btn,
+  .np-table-toolbar,
+  .np-table-box::after,
+  .mermaid-box::after,
+  #menu-bar,
+  #menu-bar-hover-placeholder,
+  .sidebar,
+  .nav-wide-wrapper,
+  .nav-wrapper,
+  #prch-progress,
+  #prch-totop {
+    display: none !important;
+  }
+
+  pre,
+  pre.np-code-capped,
+  pre > code {
+    max-height: none !important;
+    overflow: visible !important;
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    break-inside: auto !important;
+  }
+
+  .table-wrapper {
+    overflow: visible !important;
+  }
+
+  .np-sheet main img,
+  .mermaid-box svg {
+    max-height: 85vh !important;
+  }
+}

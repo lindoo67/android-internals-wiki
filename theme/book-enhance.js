@@ -1,6 +1,8 @@
-/* book-enhance.js — Parchment Reader behaviors
- * Adds: reading progress bar, back-to-top button, theme transition smoothness.
- * Idempotent: safe to run after mdBook's own book.js.
+/* book-enhance.js — Mode-aware Reading Progress & Back-to-Top
+ * Coordinates seamlessly with newspaper-reader.js:
+ * - In newspaper paged mode (np-mode-paged): syncs top progress bar to horizontal spread progress,
+ *   and suppresses floating back-to-top button (replaced by bottom bar "回第 1 页").
+ * - In long-form scroll mode (np-mode-scroll): tracks vertical document scroll & shows back-to-top.
  */
 (function () {
   'use strict';
@@ -11,11 +13,20 @@
   }
 
   ready(function () {
+    if (document.documentElement.classList.contains('np-print-bypass') ||
+        document.documentElement.getAttribute('data-is-print') === 'true' ||
+        /(^|\/)print\.html$/i.test((window.location && window.location.pathname) || '')) {
+      return;
+    }
     injectProgressBar();
     injectToTop();
     wireProgress();
     wireToTop();
   });
+
+  function isPagedMode() {
+    return document.documentElement.classList.contains('np-mode-paged');
+  }
 
   /* ---- progress bar ---- */
   function injectProgressBar() {
@@ -31,23 +42,34 @@
     if (!fill) return;
 
     var ticking = false;
-    function update() {
+    function updateVertical() {
+      ticking = false;
+      if (isPagedMode()) return;
       var doc = document.documentElement;
       var scrolled = window.scrollY || doc.scrollTop;
       var total = (doc.scrollHeight - doc.clientHeight) || 1;
       var pct = Math.min(100, Math.max(0, (scrolled / total) * 100));
       fill.style.width = pct.toFixed(2) + '%';
-      ticking = false;
     }
+
     function onScroll() {
+      if (isPagedMode()) return;
       if (!ticking) {
-        window.requestAnimationFrame(update);
+        window.requestAnimationFrame(updateVertical);
         ticking = true;
       }
     }
+
+    window.addEventListener('aiw:page-change', function (e) {
+      if (e && e.detail && typeof e.detail.progressPct === 'number') {
+        var pct = Math.min(100, Math.max(0, e.detail.progressPct));
+        fill.style.width = pct.toFixed(2) + '%';
+      }
+    });
+
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
-    update();
+    updateVertical();
   }
 
   /* ---- back to top ---- */
@@ -71,13 +93,14 @@
 
     var last = false;
     function update() {
-      var show = (window.scrollY || document.documentElement.scrollTop) > 480;
+      var show = !isPagedMode() && ((window.scrollY || document.documentElement.scrollTop) > 480);
       if (show !== last) {
         btn.classList.toggle('show', show);
         last = show;
       }
     }
     window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('aiw:page-change', update);
     update();
   }
 })();

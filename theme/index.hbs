@@ -1,5 +1,5 @@
 <!DOCTYPE HTML>
-<html lang="{{ language }}" class="{{ default_theme }} sidebar-visible" dir="{{ text_direction }}">
+<html lang="{{ language }}" class="{{ default_theme }} sidebar-visible{{#if is_print}} np-print-bypass{{/if}}" dir="{{ text_direction }}"{{#if is_print}} data-is-print="true"{{/if}}>
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
@@ -68,14 +68,15 @@
     <body>
     <div id="mdbook-help-container">
         <div id="mdbook-help-popup">
-            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <h2 class="mdbook-help-title">阅读快捷键 · Keyboard Shortcuts</h2>
             <div>
-                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>按 <kbd>←</kbd> / <kbd>→</kbd>、<kbd>PageUp</kbd> / <kbd>PageDown</kbd> 或 <kbd>Space</kbd> / <kbd>Shift+Space</kbd> 翻阅上一版 / 下一版（首末版自动跨章）</p>
+                <p>按 <kbd>Home</kbd> / <kbd>End</kbd> 跳至本章首版 / 末版</p>
+                <p>按 <kbd>Shift+←</kbd> 或 <kbd>Shift+→</kbd> 直接切换上一章 / 下一章</p>
                 {{#if search_enabled}}
-                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>按 <kbd>S</kbd> 或 <kbd>/</kbd> 搜索全书内容</p>
                 {{/if}}
-                <p>Press <kbd>?</kbd> to show this help</p>
-                <p>Press <kbd>Esc</kbd> to hide this help</p>
+                <p>按 <kbd>?</kbd> 显示本帮助，按 <kbd>Esc</kbd> 关闭帮助或代码/图表浮层</p>
             </div>
         </div>
     </div>
@@ -99,9 +100,10 @@
         <!-- Set the theme before any content is loaded, prevents flash -->
         <script>
             const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            const valid_themes = ['newspaper-day', 'newspaper-night', 'latte', 'frappe', 'macchiato', 'mocha'];
             let theme;
             try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
-            if (theme === null || theme === undefined) { theme = default_theme; }
+            if (!theme || valid_themes.indexOf(theme) === -1) { theme = default_theme; }
             const html = document.documentElement;
             html.classList.remove('{{ default_theme }}')
             html.classList.add(theme);
@@ -154,6 +156,8 @@
                         </button>
                         <ul id="theme-list" class="theme-popup" aria-label="Themes" role="menu">
                             <li role="none"><button role="menuitem" class="theme" id="default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="newspaper-day">新闻纸·日间</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="newspaper-night">油墨·夜报</button></li>
                             <li role="none"><button role="menuitem" class="theme" id="latte">Latte</button></li>
                             <li role="none"><button role="menuitem" class="theme" id="frappe">Frappé</button></li>
                             <li role="none"><button role="menuitem" class="theme" id="macchiato">Macchiato</button></li>
@@ -331,6 +335,52 @@
         <script>
             (function () {
                 var PALETTES = {
+                    'newspaper-day': {
+                        theme: 'base',
+                        themeVariables: {
+                            primaryColor: '#eae5da',
+                            primaryTextColor: '#161614',
+                            primaryBorderColor: '#1f4e79',
+                            lineColor: '#57534b',
+                            secondaryColor: '#e2dcd0',
+                            tertiaryColor: '#f4f1ea',
+                            background: '#f4f1ea',
+                            mainBkg: '#eae5da',
+                            secondBkg: '#e2dcd0',
+                            tertiaryBkg: '#f4f1ea',
+                            clusterBkg: '#efeae0',
+                            clusterBorder: '#7d776b',
+                            titleColor: '#161614',
+                            edgeLabelBackground: '#f4f1ea',
+                            nodeBorder: '#1f4e79',
+                            noteBkgColor: '#efeae0',
+                            noteTextColor: '#161614',
+                            noteBorderColor: '#8c2d19',
+                        },
+                    },
+                    'newspaper-night': {
+                        theme: 'base',
+                        themeVariables: {
+                            primaryColor: '#25282c',
+                            primaryTextColor: '#dedbd2',
+                            primaryBorderColor: '#7ca8d1',
+                            lineColor: '#9e9a90',
+                            secondaryColor: '#202226',
+                            tertiaryColor: '#1b1c1e',
+                            background: '#1b1c1e',
+                            mainBkg: '#25282c',
+                            secondBkg: '#202226',
+                            tertiaryBkg: '#1b1c1e',
+                            clusterBkg: '#202226',
+                            clusterBorder: '#63615b',
+                            titleColor: '#dedbd2',
+                            edgeLabelBackground: '#1b1c1e',
+                            nodeBorder: '#7ca8d1',
+                            noteBkgColor: '#25282c',
+                            noteTextColor: '#dedbd2',
+                            noteBorderColor: '#cc6a56',
+                        },
+                    },
                     latte: {
                         theme: 'base',
                         themeVariables: {
@@ -427,47 +477,89 @@
 
                 var currentFlavor = null;
                 var scheduled = false;
+                var renderSeq = 0;
+                var renderChain = Promise.resolve();
 
                 function flavor() {
-                    var m = document.documentElement.className.match(/(latte|frappe|macchiato|mocha)/);
-                    return m ? m[0] : 'latte';
+                    var m = document.documentElement.className.match(/(newspaper-day|newspaper-night|latte|frappe|macchiato|mocha)/);
+                    return m ? m[0] : 'newspaper-day';
                 }
+
+                function collectBoxes() {
+                    var rawBlocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
+                    rawBlocks.forEach(function (node) {
+                        var pre = node.tagName === 'CODE' ? node.parentNode : node;
+                        if (pre.querySelector('svg')) return;
+                        var src = (node.textContent || '').trim();
+                        if (!src || !pre.parentNode) return;
+                        var box = document.createElement('div');
+                        box.className = 'mermaid-box';
+                        box.setAttribute('data-mermaid-src', src);
+                        if (pre.id) box.id = pre.id;
+                        pre.parentNode.replaceChild(box, pre);
+                    });
+                    return Array.prototype.slice.call(document.querySelectorAll('.mermaid-box[data-mermaid-src]'));
+                }
+
+                /* Synchronously disable Mermaid's built-in DOMContentLoaded auto-runner and capture raw source
+                   immediately so cached mermaid.min.js never clobbers <pre class="mermaid"> before rAF */
+                if (window.mermaid) {
+                    window.mermaid.initialize({ startOnLoad: false, securityLevel: 'loose' });
+                }
+                collectBoxes();
 
                 function rerender() {
                     if (scheduled) return;
                     scheduled = true;
                     requestAnimationFrame(function () {
                         scheduled = false;
+                        if (!window.mermaid) return;
                         var f = flavor();
                         if (f === currentFlavor) return;
+                        var boxes = collectBoxes();
                         currentFlavor = f;
-                        var palette = PALETTES[f] || PALETTES.latte;
-                        var blocks = document.querySelectorAll('pre.mermaid, pre > code.language-mermaid');
-                        if (!blocks.length) return;
-                        window.mermaid.initialize({
-                            startOnLoad: false,
-                            securityLevel: 'loose',
-                            theme: palette.theme,
-                            themeVariables: palette.themeVariables,
-                            flowchart: { htmlLabels: true },
-                        });
-                        // Replace each <pre class="mermaid"> with rendered SVG.
-                        blocks.forEach(function (block, idx) {
-                            var src = block.textContent;
-                            if (block.tagName === 'CODE') block = block.parentNode;
-                            var id = 'mermaid-' + f + '-' + idx;
-                            try {
-                                window.mermaid.render(id, src).then(function (result) {
-                                    var tmp = document.createElement('div');
-                                    tmp.innerHTML = result.svg;
-                                    var svg = tmp.firstChild;
-                                    svg.id = block.id || ('mermaid-' + f + '-' + idx);
-                                    block.parentNode.replaceChild(svg, block);
-                                }).catch(function () {
-                                    /* leave the raw block in place on failure */
-                                });
-                            } catch (e) { /* swallow */ }
-                        });
+                        var gen = ++renderSeq;
+                        if (!boxes.length) return;
+
+                        renderChain = renderChain.then(function () {
+                            if (gen !== renderSeq || flavor() !== f) return;
+
+                            var palette = PALETTES[f] || PALETTES['newspaper-day'];
+                            window.mermaid.initialize({
+                                startOnLoad: false,
+                                securityLevel: 'loose',
+                                theme: palette.theme,
+                                themeVariables: palette.themeVariables,
+                                flowchart: { htmlLabels: true },
+                            });
+
+                            var tasks = boxes.map(function (box, idx) {
+                                var src = box.getAttribute('data-mermaid-src') || '';
+                                var svgId = 'mermaid-' + f.replace(/[^a-z0-9]/gi, '') + '-' + gen + '-' + idx;
+                                try {
+                                    return window.mermaid.render(svgId, src).then(function (result) {
+                                        if (gen !== renderSeq || flavor() !== f) return;
+                                        box.innerHTML = result.svg;
+                                    }).catch(function () {
+                                        if (gen !== renderSeq || flavor() !== f) return;
+                                        if (!box.children.length) {
+                                            var fallback = document.createElement('pre');
+                                            fallback.textContent = src;
+                                            box.appendChild(fallback);
+                                        }
+                                    });
+                                } catch (e) {
+                                    return Promise.resolve();
+                                }
+                            });
+
+                            return Promise.all(tasks).then(function () {
+                                if (gen !== renderSeq || flavor() !== f) return;
+                                window.dispatchEvent(new CustomEvent('aiw:mermaid-rendered', {
+                                    detail: { flavor: f, count: boxes.length }
+                                }));
+                            });
+                        }).catch(function () { /* keep chain alive */ });
                     });
                 }
 
